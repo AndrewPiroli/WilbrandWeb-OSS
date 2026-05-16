@@ -10,7 +10,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory
 
 COUNT_CACHE_AGE = 60
 counter_cache = (datetime(1999, 1, 1), -1)
@@ -146,26 +146,25 @@ def haxx():
         )
         return _index("The exploit will only work if you enter your Wii's MAC address.")
 
-    our_dir = mkdtemp(mac.hex(), None, WILBRAND_WRITEDIR)
-    wilbrand_res = subprocess.run([WILBRAND_EXE.absolute(), mac.hex(), f"{timestamp:x}", template, our_dir])
-    if wilbrand_res.returncode != 0:
-        app.logger.error("wilbrand cli error %d. mac %s ts %s ver %s dir %s",
-            wilbrand_res.returncode,
+    with TemporaryDirectory(mac.hex(), None, WILBRAND_WRITEDIR) as our_dir:
+        wilbrand_res = subprocess.run([WILBRAND_EXE.absolute(), mac.hex(), f"{timestamp:x}", template, our_dir])
+        if wilbrand_res.returncode != 0:
+            app.logger.error("wilbrand cli error %d. mac %s ts %s ver %s dir %s",
+                wilbrand_res.returncode,
+                mac.hex(),
+                f"{timestamp:x}",
+                template,
+                our_dir,
+            )
+            return _index("Internal Error: {}. Try again.".format(wilbrand_res.returncode))
+        zipdata = make_wilbrand_zip(our_dir, bundle)
+        app.logger.info(
+            "Wilbranded %s at %d ver %s bundle %r",
             mac.hex(),
-            f"{timestamp:x}",
-            template,
-            our_dir,
+            timestamp,
+            request.form["region"],
+            bundle,
         )
-        return _index("Internal Error: {}. Try again.".format(wilbrand_res.returncode))
-    zipdata = make_wilbrand_zip(our_dir, bundle)
-    shutil.rmtree(our_dir)
-    app.logger.info(
-        "Wilbranded %s at %d ver %s bundle %r",
-        mac.hex(),
-        timestamp,
-        request.form["region"],
-        bundle,
-    )
 
     rs = make_response(zipdata.getvalue())
     rs.headers.add("Content-Disposition", "attachment", filename="Wilbrand.zip")
