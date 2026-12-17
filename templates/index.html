@@ -72,7 +72,7 @@
 		<br />Necessary to create and sign the correct file
 	</div>
 	<p>
-		<input type='checkbox' name='bundle' value='1' checked /> <b>Bundle the HackMii Installer for me!</b>
+		<input type='checkbox' name='bundle' value='1' {% if bundle_checked %}checked{% endif %} /> <b>Bundle the HackMii Installer for me!</b>
 	</p>
 {% if error %}
 	<div style="color: red; font-weight: bold; font-size: 18pt;">{{ error }}</div>

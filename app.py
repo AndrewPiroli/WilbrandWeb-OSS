@@ -97,7 +97,7 @@ def make_wilbrand_zip(our_dir, bundle):
 
 def _index(error=None):
     rs = make_response(
-        render_template("index.html", region="U", error=error, num_lb=count_unique_wilbrands())
+        render_template("index.html", region="U", error=error, num_lb=count_unique_wilbrands(), bundle_checked=request.args.get("nobundle") != "1",)
     )
     rs.headers["Expires"] = "Thu, 01 Dec 1983 20:00:00 GMT"
     return rs
